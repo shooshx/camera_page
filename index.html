@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Camera Capture</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            text-align: center;
+        }
+        
+        #canvas {
+            display: none;
+        }
+        
+        #capturedImage {
+            width: 100%;
+            max-width: 400px;
+            height: 300px;
+            border: 2px solid #4CAF50;
+            border-radius: 8px;
+            margin: 20px 0;
+            object-fit: cover;
+        }
+        
+        button {
+            background-color: #4CAF50;
+            color: white;
+            padding: 15px 30px;
+            font-size: 18px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            margin: 20px;
+        }
+        
+        button:hover {
+            background-color: #45a049;
+        }
+        
+        button:disabled {
+            background-color: #cccccc;
+            cursor: not-allowed;
+        }
+        
+        .hidden {
+            display: none;
+        }
+        
+        .error {
+            color: red;
+            margin: 10px 0;
+        }
+    </style>
+</head>
+<body>
+    <h1>Camera Capture</h1>
+    
+    <div id="errorMessage" class="error hidden"></div>
+    
+    <canvas id="canvas"></canvas>
+    
+    <div>
+        <button id="captureButton">Take Picture</button>
+    </div>
+    
+    <div id="imageContainer" class="hidden">
+        <h3>Captured Image:</h3>
+        <img id="capturedImage" alt="Captured photo">
+    </div>
+
+    <script>
+        const canvas = document.getElementById('canvas');
+        const capturedImage = document.getElementById('capturedImage');
+        const captureBtn = document.getElementById('captureButton');
+        const errorMessage = document.getElementById('errorMessage');
+        const imageContainer = document.getElementById('imageContainer');
+        
+        function showError(message) {
+            errorMessage.textContent = message;
+            errorMessage.classList.remove('hidden');
+        }
+        
+        function hideError() {
+            errorMessage.classList.add('hidden');
+        }
+        
+        async function takePicture() {
+            try {
+                hideError();
+                captureBtn.disabled = true;
+                captureBtn.textContent = 'Taking Picture...';
+                
+                // Request camera access
+                const stream = await navigator.mediaDevices.getUserMedia({
+                    video: {
+                        width: { ideal: 640 },
+                        height: { ideal: 480 },
+                        facingMode: 'user' // Use front camera by default
+                    },
+                    audio: false
+                });
+                
+                // Create a temporary video element to capture the frame
+                const video = document.createElement('video');
+                video.srcObject = stream;
+                video.autoplay = true;
+                video.playsInline = true;
+                
+                // Wait for video to be ready
+                await new Promise((resolve) => {
+                    video.addEventListener('loadedmetadata', () => {
+                        resolve();
+                    });
+                });
+                
+                // Small delay to ensure video is fully loaded
+                await new Promise(resolve => setTimeout(resolve, 100));
+                
+                // Set canvas dimensions to match video
+                canvas.width = video.videoWidth;
+                canvas.height = video.videoHeight;
+                
+                // Draw the current video frame to the canvas
+                const context = canvas.getContext('2d');
+                context.drawImage(video, 0, 0, canvas.width, canvas.height);
+                
+                // Convert canvas to image data URL
+                const imageDataUrl = canvas.toDataURL('image/png');
+                
+                // Display the captured image
+                capturedImage.src = imageDataUrl;
+                imageContainer.classList.remove('hidden');
+                
+                // Stop the camera stream
+                stream.getTracks().forEach(track => track.stop());
+                
+            } catch (error) {
+                console.error('Error taking picture:', error);
+                showError('Error taking picture: ' + error.message);
+            } finally {
+                captureBtn.disabled = false;
+                captureBtn.textContent = 'Take Picture';
+            }
+        }
+        
+        // Event listener
+        captureBtn.addEventListener('click', takePicture);
+        
+        // Check if getUserMedia is supported
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+            showError('Camera access is not supported in this browser. MD='+ navigator.mediaDevices );
+            captureBtn.disabled = true;
+        }
+    </script>
+</body>
+</html>
