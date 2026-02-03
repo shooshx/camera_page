@@ -58,7 +58,11 @@
     </style>
 </head>
 <body>
-    <h1>Camera Capture</h1>
+    <h1>📷 Camera Capture</h1>
+    
+    <div style="text-align: center; margin-bottom: 20px;">
+        <a href="/gallery" style="background-color: #2196F3; color: white; padding: 10px 20px; text-decoration: none; border-radius: 5px; margin: 10px;">🖼️ View Gallery</a>
+    </div>
     
     <div id="errorMessage" class="error hidden"></div>
     
@@ -136,6 +140,9 @@
                 capturedImage.src = imageDataUrl;
                 imageContainer.classList.remove('hidden');
                 
+                // Send image to server
+                await sendImageToServer(imageDataUrl);
+                
                 // Stop the camera stream
                 stream.getTracks().forEach(track => track.stop());
                 
@@ -146,6 +153,53 @@
                 captureBtn.disabled = false;
                 captureBtn.textContent = 'Take Picture';
             }
+        }
+        
+        async function sendImageToServer(imageDataUrl) {
+            try {
+                const response = await fetch('/capture', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        image: imageDataUrl
+                    })
+                });
+                
+                const result = await response.json();
+                
+                if (response.ok) {
+                    console.log('Image uploaded successfully:', result);
+                    showSuccess(`Image saved as ${result.filename}`);
+                } else {
+                    console.error('Upload failed:', result);
+                    showError(`Upload failed: ${result.error}`);
+                }
+                
+            } catch (error) {
+                console.error('Error uploading image:', error);
+                showError('Error uploading image to server');
+            }
+        }
+        
+        function showSuccess(message) {
+            // Create or update success message element
+            let successElement = document.getElementById('successMessage');
+            if (!successElement) {
+                successElement = document.createElement('div');
+                successElement.id = 'successMessage';
+                successElement.style.color = 'green';
+                successElement.style.margin = '10px 0';
+                errorMessage.parentNode.insertBefore(successElement, errorMessage.nextSibling);
+            }
+            successElement.textContent = message;
+            successElement.style.display = 'block';
+            
+            // Hide after 3 seconds
+            setTimeout(() => {
+                successElement.style.display = 'none';
+            }, 3000);
         }
         
         // Event listener
